@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Nexus – Engineering Assistant</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #f5f7fb;
+}
+
+.navbar {
+  background: #1f3c88;
+  color: white;
+  padding: 12px 20px;
+  display: flex;
+  justify-content: space-between;
+  font-weight: bold;
+}
+
+.container {
+  display: flex;
+  height: calc(100vh - 50px);
+}
+
+.sidebar {
+  width: 300px;
+  background: #dde6f3;
+  padding: 20px;
+}
+
+.main {
+  flex: 1;
+  padding: 20px;
+}
+
+.banner {
+  background: linear-gradient(to right, #cbd6f0, #e8edf7);
+  padding: 25px;
+  border-radius: 10px;
+  font-size: 26px;
+  font-weight: bold;
+  color: #1f3c88;
+}
+
+.chat-box {
+  background: white;
+  margin-top: 20px;
+  border-radius: 10px;
+  padding: 15px;
+  height: 540px;
+  display: flex;
+  flex-direction: column;
+}
+
+.messages {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.msg {
+  padding: 10px;
+  margin: 8px;
+  border-radius: 10px;
+  max-width: 78%;
+}
+
+.user {
+  background: #1f3c88;
+  color: white;
+  margin-left: auto;
+}
+
+.bot {
+  background: #eef3fb;
+}
+
+.chat-input {
+  display: flex;
+  margin-top: 10px;
+}
+
+.chat-input input {
+  flex: 1;
+  padding: 10px;
+}
+
+.chat-input button {
+  background: #1f3c88;
+  border: none;
+  color: white;
+  padding: 10px 16px;
+  cursor: pointer;
+}
+
+table {
+  border-collapse: collapse;
+  font-size: 14px;
+  margin-top: 8px;
+}
+
+th, td {
+  border: 1px solid #999;
+  padding: 6px 8px;
+}
+
+th {
+  background: #dbe5f5;
+  text-align: center;
+}
+
+canvas {
+  margin-top: 12px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="navbar">
+  <div>Nexus – Engineering Assistant</div>
+  <div>🔧 ENG</div>
+</div>
+
+<div class="container">
+
+  <div class="sidebar">
+    <h3>Engineering Capabilities</h3>
+    <ul>
+      <li>Emerging anomaly detection</li>
+      <li>VIN / GIMS investigation</li>
+      <li>Guided root‑cause analysis</li>
+      <li>Historical knowledge reuse (Athena)</li>
+    </ul>
+  </div>
+
+  <div class="main">
+    <div class="banner">ENGINEERING ASSISTANCE</div>
+
+    <div class="chat-box">
+      <div class="messages" id="messages"></div>
+
+      <div class="chat-input">
+        <input id="input" placeholder="Ask an engineering question (VIN, root cause, recommendation…)" />
+        <button onclick="sendMessage()">Send</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+let chartInstance = null;
+
+function addMessage(content, type) {
+  const div = document.createElement("div");
+  div.className = "msg " + type;
+  div.innerHTML = content;
+  document.getElementById("messages").appendChild(div);
+  div.scrollIntoView();
+}
+
+function renderSOCChart() {
+  const canvas = document.createElement("canvas");
+  document.getElementById("messages").appendChild(canvas);
+
+  if (chartInstance) chartInstance.destroy();
+
+  chartInstance = new Chart(canvas, {
+    type: "line",
+    data: {
+      labels: ["Day-7","Day-6","Day-5","Day-4","Day-3","Day-2","Today"],
+      datasets: [{
+        label: "12V Battery SOC (%)",
+        data: [92,87,79,70,62,53,48],
+        borderColor: "#c0392b",
+        fill: false,
+        tension: 0.3
+      }]
+    },
+    options: {
+      responsive: true,
+      scales: {
+        y: { min: 40, max: 100 }
+      }
+    }
+  });
+}
+
+function processQuery(q) {
+  q = q.toLowerCase();
+
+  /* 🔝 TOP ANOMALY – THIS WEEK */
+  if (q.includes("top") && q.includes("week")) {
+    addMessage(`
+      <strong>Top Engineering Anomaly – This Week</strong>
+
+      <ul>
+        <li><strong>Anomaly:</strong> Rapid 12V Battery SOC Drop</li>
+        <li><strong>Severity:</strong> <span style="color:red;"><strong>Critical</strong></span> (SOC &lt; 50%)</li>
+        <li><strong>Trigger:</strong> Short driving cycles</li>
+        <li><strong>Status:</strong> Increasing occurrence</li>
+      </ul>
+
+      <strong>Affected Vehicles</strong>
+      <table>
+        <tr><th>VIN</th></tr>
+        ${["VIN1","VIN2","VIN3","VIN4","VIN5","VIN6","VIN7","VIN8","VIN9","VIN10"]
+          .map(v => `<tr><td>${v}</td></tr>`).join("")}
+      </table>
+
+      <strong>Engineering Recommendations</strong>
+      <ul>
+        <li>
+          Review historical RCA in Athena
+          (<em>12V_SOC_SLEEP_2023_04</em>,
+           <em>ATH‑BCM‑SHORTDRIVE‑112</em>)
+        </li>
+        <li>
+          Compare against known GIMS investigations:
+          <table>
+            <tr><th>GIMS ID</th></tr>
+            <tr><td>GIMS#1</td></tr>
+            <tr><td>GIMS#2</td></tr>
+            <tr><td>GIMS#3</td></tr>
+            <tr><td>GIMS#4</td></tr>
+            <tr><td>GIMS#5</td></tr>
+          </table>
+        </li>
+        <li>
+          Validate BCM sleep timing and accessory wake behavior
+          on MY25 DT software baseline
+        </li>
+        <li>
+          Prioritize RCA validation before warranty exposure escalates
+        </li>
+      </ul>
+    `, "bot");
+    return;
+  }
+
+  /* ✅ COMBINED ROOT CAUSE + RECOMMENDATION */
+  if (q.includes("root") || q.includes("recommend") || q.includes("next")) {
+    addMessage(`
+      <strong>Probable Root Causes (Ranked)</strong>
+      <ol>
+        <li>BCM sleep delay after short drive events</li>
+        <li>Accessory modules remaining active post trip</li>
+        <li>SOC estimation bias under low usage conditions</li>
+      </ol>
+
+      <strong>Engineering Recommendations</strong>
+      <ul>
+        <li> Review similar historical RCA cases in Athena 
+		(<a href="https://shiftup.sharepoint.com/sites/PDTAIConnect/SitePages/41_ATHENA_v2.aspx"> <em> e.g., 12V_SOC_SLEEP_2023_04</em></a>,
+		 <a href="https://shiftup.sharepoint.com/sites/PDTAIConnect/SitePages/41_ATHENA_v2.aspx"> <em> ATH-BCM-SHORTDRIVE-112 </em></a>
+		  )
+        </li>
+        <li>
+          Cross check current behavior against known GIMS cases:
+		  <table>
+            <tr><td> <a href="https://gim.extra.chrysler.com/"_ <em> GIMS#1 - Description </em> </td></tr>
+            <tr><td> <a href="https://gim.extra.chrysler.com/"_ <em> GIMS#3 - Description </em> </td></tr>
+			<tr><td> <a href="https://gim.extra.chrysler.com/"_ <em> GIMS#5 - Description </em> </td></tr>
+          </table>
+        </li>
+        <li> Validate BCM sleep timing and accessory wake behavior on MY25 DT software baseline </li>
+        <li> Prioritize mitigation before warranty exposure escalates </li>
+		
+      </ul>
+
+      This guidance is generated using signal correlation and historical RCA evidence.
+    `, "bot");
+    return;
+	
+  }
+
+  /* VIN deep dive */
+  if (q.includes("vin")) {
+    addMessage(`
+      <strong>Vehicle Investigation – ${q.toUpperCase()}</strong>
+      <table>
+        <tr><th>Signal</th><th>Status</th></tr>
+        <tr><td>12V Battery SOC</td><td style="color:red;"><strong>48% (Red Zone)</strong></td></tr>
+        <tr><td>Driving Pattern</td><td>Repeated short trips</td></tr>
+        <tr><td>Cluster</td><td>Short‑Drive SOC Depletion</td></tr>
+      </table>
+    `, "bot");
+    renderSOCChart();
+    return;
+  }
+
+  addMessage(
+    "Try: 'What is the root cause?', 'Give recommendation', or 'Show VIN3'",
+    "bot"
+  );
+}
+
+function sendMessage() {
+  const input = document.getElementById("input");
+  const text = input.value.trim();
+  if (!text) return;
+
+  addMessage(text, "user");
+  input.value = "";
+
+  setTimeout(() => processQuery(text), 400);
+}
+
+document.getElementById("input").addEventListener("keypress", e => {
+  if (e.key === "Enter") sendMessage();
+});
+</script>
+
+</body>
+</html>

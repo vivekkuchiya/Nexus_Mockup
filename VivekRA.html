@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Nexus Reporting Assistant</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body { margin:0; font-family: Arial; background:#f5f7fb; }
+
+    /* Top Navbar */
+    .navbar {
+        background: #1f3c88;
+        color: white;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px 20px;
+    }
+
+    .navbar-left {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .menu-icon {
+        font-size: 22px;
+        cursor: pointer;
+    }
+
+    .navbar-right {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+    }
+
+    .avatar {
+        background: white;
+        color: #1f3c88;
+        border-radius: 50%;
+        width: 35px;
+        height: 35px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+    }
+
+/* Layout */
+.container { display:flex; }
+
+/* Sidebar */
+.sidebar {
+  width:260px;
+  background:#dbe5f1;
+  padding:20px;
+  height:100vh;
+}
+
+    .sidebar h3 {
+        margin-top: 0;
+    }
+
+    .sidebar ul {
+        list-style: none;
+        padding-left: 0;
+    }
+
+    .sidebar ul li {
+        margin: 10px 0;
+    }
+
+    .dot {
+        height: 10px;
+        width: 10px;
+        background-color: red;
+        border-radius: 50%;
+        display: inline-block;
+        margin-right: 8px;
+    }
+
+    .sidebar p {
+        font-size: 14px;
+        color: #333;
+    }
+
+
+    /* Main Content */
+	.main { flex:1; padding:20px; }
+
+	/* Banner */
+	.banner {
+	background:linear-gradient(to right,#cbd6f0,#e8edf7);
+	padding:30px;
+	border-radius:10px;
+	font-size:28px;
+	color:#1f3c88;
+	font-weight:bold;
+}
+
+/* Chat */
+.chat-box {
+  background:white;
+  margin-top:20px;
+  border-radius:10px;
+  padding:15px;
+  height:520px;
+  display:flex;
+  flex-direction:column;
+}
+
+.messages {
+  flex:1;
+  overflow-y:auto;
+}
+
+/* Messages */
+.msg {
+  padding:10px;
+  margin:8px;
+  border-radius:10px;
+  max-width:70%;
+}
+
+.user {
+  background:#1f3c88;
+  color:white;
+  margin-left:auto;
+}
+
+.bot {
+  background:#eef3fb;
+}
+
+/* Input */
+.chat-input {
+  display:flex;
+  margin-top:10px;
+}
+
+.chat-input input {
+  flex:1;
+  padding:10px;
+}
+
+.chat-input button {
+  background:#1f3c88;
+  color:white;
+  border:none;
+  padding:10px 15px;
+  cursor:pointer;
+}
+
+/* Chart */
+canvas {
+  margin:10px 0;
+}
+</style>
+</head>
+
+<body>
+
+<!-- Navbar -->
+<div class="navbar">
+  <div>Nexus</div>
+  <div>🔔 VK</div>
+</div>
+
+<div class="container">
+
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <h3>Navigation</h3>
+
+        <p><strong>Go to</strong></p>
+        <ul>
+            <li><span class="dot"></span>Chatbot</li>
+            <li><span class="dot"></span>Studies Summary</li>
+        </ul>
+
+        <h3>How to Use?</h3>
+        <p><strong>ReportingAgent – Conversational Analytics</strong></p>
+        <p>
+            An intelligent assistant that generates data insights based on natural language input.
+        </p>
+
+        <p><strong>This chatbot provides business users insights across categories:</strong></p>
+        <ul>
+            <li>Top anomalies (e.g., annual, quarterly)</li>
+            <li>Comparisons (e.g., programs)</li>
+        </ul>
+    </div>
+
+<!-- Main -->
+<div class="main">
+
+<div class="banner">REPORTING AGENT</div>
+
+<div class="chat-box">
+  <div class="messages" id="messages"></div>
+
+  <div class="chat-input">
+    <input id="input" placeholder="Ask analytics question..." />
+    <button onclick="sendMessage()">Send</button>
+  </div>
+</div>
+
+</div>
+</div>
+
+<script>
+let chartInstance = null;
+let lastContext = null;
+
+/* Add Message */
+function addMessage(text, type) {
+  let div = document.createElement("div");
+  div.className = "msg " + type;
+  div.innerText = text;
+  document.getElementById("messages").appendChild(div);
+  div.scrollIntoView();
+}
+
+/* Add Chart */
+function renderChart(labels, data) {
+  let canvas = document.createElement("canvas");
+  document.getElementById("messages").appendChild(canvas);
+
+  if (chartInstance) chartInstance.destroy();
+
+  chartInstance = new Chart(canvas, {
+    type: "bar",
+    data: {
+      labels: labels,
+      datasets: [{
+        label: "Value",
+        data: data
+      }]
+    },
+    options: {
+      responsive: true
+    }
+  });
+}
+
+/* Mock AI Logic */
+function processQuery(q) {
+  q = q.toLowerCase();
+
+  // Top anomalies
+  if (q.includes("top") && q.includes("radio")) {
+    lastContext = "radio";
+
+    addMessage("Top 10 radio anomalies in MY25 DT (last 30 days):", "bot");
+
+    renderChart(
+      ["A1","A2","A3","A4","A5","A6","A7","A8","A9","A10"],
+      [120,98,85,70,60,55,50,45,40,35]
+    );
+    return;
+  }
+
+  // Explanation
+  if (q.includes("why") || q.includes("explain")) {
+    addMessage(
+      "This anomaly ranks highest due to high frequency, severity, and widespread occurrence across multiple vehicle clusters.",
+      "bot"
+    );
+    return;
+  }
+
+  // Warranty
+  if (q.includes("warranty") || q.includes("cluster")) {
+    lastContext = "warranty";
+
+    addMessage("Clusters with highest warranty exposure:", "bot");
+
+    renderChart(
+      ["Cluster A","Cluster B","Cluster C"],
+      [50000,42000,30000]
+    );
+    return;
+  }
+
+  // Follow-up using context
+  if (q.includes("top") && lastContext === "radio") {
+    addMessage("Continuing from previous radio anomaly analysis...", "bot");
+    return;
+  }
+
+  // Default
+  addMessage("Try asking: 'Top 10 radio anomalies' or 'Warranty exposure'", "bot");
+}
+
+/* Send Message */
+function sendMessage() {
+  let input = document.getElementById("input");
+  let text = input.value.trim();
+  if (!text) return;
+
+  addMessage(text, "user");
+  input.value = "";
+
+  setTimeout(() => processQuery(text), 500);
+}
+
+/* Enter key */
+document.getElementById("input").addEventListener("keypress", function(e) {
+  if (e.key === "Enter") sendMessage();
+});
+</script>
+
+</body>
+</html>

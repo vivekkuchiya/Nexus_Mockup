@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexus Engineering Portal</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <style>
+        :root {
+            --primary-bg: #f8fafc;
+            --brand-color: #0d6efd;
+            --sidebar-width: 260px;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --panel-border: #e2e8f0;
+        }
+        body {
+            background-color: var(--primary-bg);
+            font-family: 'Inter', -apple-system, sans-serif;
+            color: var(--text-main);
+            overflow: hidden; 
+        }
+        
+        .wrapper { display: flex; width: 100%; height: 100vh; }
+
+        #sidebar {
+            min-width: var(--sidebar-width);
+            max-width: var(--sidebar-width);
+            background: #1e293b;
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            z-index: 1000;
+        }
+
+        #sidebar .sidebar-header {
+            padding: 24px;
+            background: #0f172a;
+            border-bottom: 1px solid #334155;
+        }
+
+        #sidebar ul.components { padding: 15px 0; flex-grow: 1; }
+
+        #sidebar ul li a {
+            padding: 12px 24px;
+            font-size: 0.95rem;
+            display: block;
+            color: #94a3b8;
+            text-decoration: none;
+            transition: 0.2s;
+            cursor: pointer;
+        }
+
+        #sidebar ul li a:hover, #sidebar ul li a.active {
+            color: #fff;
+            background: #334155;
+            border-left: 4px solid var(--brand-color);
+        }
+
+        #content { flex: 1; height: 100vh; display: flex; flex-direction: column; overflow-y: auto; }
+        
+        .top-navbar {
+            background: #fff;
+            padding: 12px 30px;
+            border-bottom: 1px solid var(--panel-border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky; top: 0; z-index: 10;
+        }
+        
+        .page-view { display: none; padding: 24px; animation: fadeIn 0.3s ease; }
+        .page-view.active { display: block; }
+        
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        .diag-grid { display: grid; grid-template-columns: 320px 1fr; gap: 20px; height: calc(100vh - 120px); }
+        
+        .glass-panel {
+            background: #fff;
+            border: 1px solid var(--panel-border);
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+        
+        .panel-header {
+            padding: 14px 20px;
+            border-bottom: 1px solid #f1f5f9;
+            background: #f8fafc;
+            font-weight: 600;
+            font-size: 0.85rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: #334155;
+        }
+
+        .panel-body { flex: 1; overflow-y: auto; padding: 20px; }
+
+        /* TIMELINE STYLES */
+        .component-section { margin-bottom: 40px; }
+        
+        .timeline-track { position: relative; padding: 30px 0 10px 0; }
+        .timeline-line-container { position: relative; height: 2px; background: #e2e8f0; margin-bottom: 10px; }
+        
+        .timeline-event {
+            position: absolute;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            cursor: pointer;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            border: 2.5px solid #fff;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            z-index: 5;
+            transition: scale 0.2s;
+        }
+        .timeline-event:hover { transform: translate(-50%, -50%) scale(1.2); }
+
+        .timeline-labels {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-top: 1px dashed #cbd5e1;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .timeline-legend {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 20px;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+        .legend-item { display: flex; align-items: center; gap: 6px; }
+        .legend-dot { width: 10px; height: 10px; border-radius: 50%; }
+
+        /* MATRIX TABLE STYLES */
+        .matrix-table { font-size: 0.85rem; width: 100%; border-collapse: separate; border-spacing: 0; border: 1px solid #edf2f7; border-radius: 4px; overflow: hidden; }
+        .matrix-table th { background: #f8fafc; color: var(--text-muted); padding: 12px 15px; font-weight: 600; border-bottom: 1px solid #edf2f7; text-align: center; }
+        .matrix-table td { padding: 14px 15px; border-bottom: 1px solid #f1f5f9; text-align: center; border-right: 1px solid #f1f5f9; }
+        .matrix-table .text-start { text-align: left; border-right: 1px solid #f1f5f9; }
+        .matrix-table tr:last-child td { border-bottom: none; }
+        .matrix-table td:last-child { border-right: none; }
+
+        .cell-low { background-color: #eff6ff !important; color: #1e40af; } 
+        .cell-high { background-color: #fef2f2 !important; color: #991b1b; } 
+
+        .selectable-row {
+            padding: 12px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: 0.2s;
+            border-bottom: 1px solid #f8fafc;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .selectable-row:hover { background: #f1f5f9; }
+        .selectable-row.active { background: #eff6ff; border-left: 4px solid var(--brand-color); }
+
+        .filter-section {
+            background: #fff;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid var(--panel-border);
+        }
+        .filter-section label { font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 8px; display: block; }
+
+        .signal-chart-container { height: 140px; margin-top: 10px; }
+        .feedback-display { background: #f8fafc; border-left: 4px solid var(--brand-color); padding: 15px; border-radius: 0 8px 8px 0; }
+        .assessment-label { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; color: var(--text-muted); margin-bottom: 4px; display: block; }
+
+        /* RCA Styles */
+        .prediction-flag {
+            padding: 12px 20px;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: #f8fafc;
+            transition: transform 0.2s;
+        }
+        .prediction-flag:hover { transform: scale(1.01); }
+        .prediction-flag i { font-size: 1.5rem; }
+        .prediction-flag.p-urgent { border-left: 6px solid #dc3545; background: #fff5f5; }
+        .prediction-flag.p-medium { border-left: 6px solid #ffc107; background: #fffcf0; }
+        .prediction-flag.p-stable { border-left: 6px solid #0d6efd; background: #f0f7ff; }
+
+        .rca-item { padding: 12px; border-left: 4px solid #dee2e6; background: #fff; border: 1px solid var(--panel-border); border-radius: 8px; margin-bottom: 10px; cursor: pointer; transition: 0.2s; }
+        .rca-item:hover { border-color: var(--brand-color); background: #f8fafc; }
+        .rca-item.high-confidence { border-left: 4px solid #dc3545; }
+        .rca-item.med-confidence { border-left: 4px solid #ffc107; }
+        .rca-item.expanded { background: #fff !important; border-color: var(--brand-color); border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+
+        .rca-prediction-drawer { display: none; border: 1px solid var(--panel-border); border-top: none; background: #fff; padding: 15px; border-radius: 0 0 8px 8px; margin-bottom: 15px; animation: slideDown 0.2s ease; }
+        @keyframes slideDown { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .rca-component-header { font-size: 0.75rem; font-weight: 800; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; margin: 20px 0 10px 0; display: flex; align-items: center; gap: 10px; }
+        .rca-component-header::after { content: ''; flex-grow: 1; height: 1px; background: #e2e8f0; }
+
+        .badge-source { font-size: 0.6rem; padding: 2px 6px; border-radius: 10px; font-weight: 700; }
+
+        .rca-tabs {
+            background: #f1f5f9;
+            padding: 5px;
+            display: flex;
+            gap: 5px;
+            border-bottom: 1px solid #e2e8e0;
+        }
+        .rca-tab {
+            flex: 1;
+            padding: 8px;
+            text-align: center;
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            border-radius: 6px;
+            transition: 0.2s;
+            color: var(--text-muted);
+        }
+        .rca-tab.active {
+            background: #fff;
+            color: var(--brand-color);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        
+        @media (max-width: 1200px) { .diag-grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+
+<div class="wrapper">
+    <!-- Sidebar -->
+    <nav id="sidebar">
+        <div class="sidebar-header">
+            <h4 class="mb-0 fw-bold"><i class="bi bi-cpu-fill text-primary me-2"></i>Nexus</h4>
+            <div class="small opacity-50 mt-1" style="font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.05em;">Engineering Portal</div>
+        </div>
+        <ul class="list-unstyled components" id="nav-links">
+            <li><a onclick="navigateTo('home')" data-target="home"><i class="bi bi-grid-1x2 me-2"></i> Dashboard</a></li>
+            <li><a onclick="navigateTo('anomaly')" class="active" data-target="anomaly"><i class="bi bi-broadcast me-2"></i> Anomaly Viewer</a></li>
+            <li><a onclick="navigateTo('rca')" data-target="rca"><i class="bi bi-diagram-3 me-2"></i> RCA Dashboard</a></li>
+            <li><a onclick="navigateTo('risk')" data-target="risk"><i class="bi bi-shield-exclamation me-2"></i> Population Risk Forecast</a></li>
+            <!--   <li><a onclick="navigateTo('assistant')" data-target="assistant"><i class="bi bi-robot me-2"></i> Engineering Assistant</a></li>              -->
+            <!--   <li><a onclick="navigateTo('reporting')" data-target="reporting"><i class="bi bi-file-earmark-bar-graph me-2"></i> Reporting Agent</a></li>   -->
+			
+			<li>
+				<a href="DP_EA.html">
+				<i class="bi bi-file-earmark-bar-graph me-2"></i>
+				Engineering Assistant
+				</a>
+			</li>			
+			
+			<li>
+				<a href="VivekRA.html">
+				<i class="bi bi-file-earmark-bar-graph me-2"></i>
+				Reporting Agent
+				</a>
+			</li>
+
+			
+        </ul>
+        <div class="p-4 mt-auto">
+            <button class="btn btn-outline-light w-100 btn-sm opacity-50">Logout</button>
+        </div>
+    </nav>
+
+    <!-- Content -->
+    <div id="content">
+        <div class="top-navbar">
+            <div class="d-flex align-items-center">
+                <button id="sidebarCollapse" class="btn btn-light d-md-none me-3"><i class="bi bi-list"></i></button>
+                <div class="fw-bold h6 mb-0" id="page-title-display">Anomaly Viewer</div>
+            </div>
+            <div class="d-flex align-items-center gap-3">
+                <i class="bi bi-search text-muted"></i>
+                <i class="bi bi-bell text-muted"></i>
+                <div class="bg-primary rounded-circle text-white d-flex align-items-center justify-content-center fw-bold" style="width: 32px; height: 32px; font-size: 0.75rem;">JS</div>
+            </div>
+        </div>
+
+        <div id="page-home" class="page-view">
+            <div class="p-5 text-center bg-white rounded shadow-sm border mt-4">
+                <i class="bi bi-speedometer2 display-1 text-primary mb-4"></i>
+                <h2>Nexus Analytics Console</h2>
+                <p class="text-muted lead mx-auto" style="max-width: 600px;">Integrated environment for vehicle population diagnostics and claim-based telemetry analysis.</p>
+                <button class="btn btn-primary px-5 py-2 mt-3 rounded-pill" onclick="navigateTo('anomaly')">Launch Anomaly Viewer</button>
+            </div>
+        </div>
+
+        <div id="page-anomaly" class="page-view active">
+            <div class="filter-section shadow-sm">
+                <div class="row g-3 mb-3">
+                    <div class="col-md-2">
+                        <label>Search by VIN</label>
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text bg-white border-end-0"><i class="bi bi-search"></i></span>
+                            <input type="text" id="filter-vin" class="form-control border-start-0" placeholder="VIN...">
+                        </div>
+                    </div>
+                    <div class="col-md-2">
+                        <label>Fleet Source</label>
+                        <select id="filter-source" class="form-select form-select-sm">
+                            <option value="">All Fleets</option>
+                            <option value="Carparc">Carparc</option>
+                            <option value="Claims">Claims</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label>Component</label>
+                        <select id="filter-type" class="form-select form-select-sm" onchange="updateClusterDropdown()">
+                            <option value="">All Components</option>
+                            <option value="12V">12V Battery</option>
+                            <option value="HV">HV System</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label>Clusters / Buckets</label>
+                        <select id="filter-cluster" class="form-select form-select-sm">
+                            <option value="">Select System First</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label>Date Range</label>
+                        <div class="d-flex gap-2">
+                            <input type="date" class="form-control form-control-sm">
+                            <span class="text-muted small align-self-center">to</span>
+                            <input type="date" class="form-control form-control-sm">
+                        </div>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-12 d-flex justify-content-end gap-2 border-top pt-3">
+                        <button class="btn btn-primary btn-sm px-4 fw-bold" onclick="applyFilters()"><i class="bi bi-funnel me-1"></i> Apply</button>
+                        <button class="btn btn-outline-secondary btn-sm px-4" onclick="clearFilters()"><i class="bi bi-x-circle me-1"></i> Clear</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="diag-grid">
+                <div class="glass-panel position-relative">
+                    <div class="panel-header">Vehicle Fleet <span class="badge bg-secondary ms-2" id="vin-count">0</span></div>
+                    <div class="panel-body p-0" id="vin-list"></div>
+                </div>
+                <div class="glass-panel">
+                    <div class="panel-header">
+                        <span>Investigation Details</span>
+                        <span id="active-vin-label" class="text-primary small ms-auto fw-bold"></span>
+                    </div>
+                    <div class="panel-body" id="anomaly-main-body">
+                        <div id="empty-state-p2" class="text-center py-5 text-muted">
+                            <i class="bi bi-broadcast fs-1 d-block mb-3 opacity-25"></i>
+                            <p class="small">Select a vehicle from the fleet to visualize patterns.</p>
+                        </div>
+                        <div id="investigation-container" style="display:none;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-anomaly-detail" class="page-view">
+            <button class="btn btn-sm btn-outline-secondary mb-3" onclick="navigateTo('anomaly')"><i class="bi bi-chevron-left"></i> Back to Fleet</button>
+            <div class="d-flex justify-content-between align-items-end border-bottom pb-3 mb-4">
+                <div>
+                    <h4 id="detail-anomaly-name" class="fw-bold mb-0 text-primary"></h4>
+                    <span id="detail-vin-context" class="text-muted small"></span>
+                </div>
+                <div class="pagination-container py-1 px-3 border rounded shadow-sm bg-white" id="event-pagination">
+                    <button class="btn btn-sm btn-link text-decoration-none" onclick="navigateEvent(-1)"><i class="bi bi-chevron-left"></i></button>
+                    <span class="small fw-bold mx-2 text-muted"><span id="current-event-num">1</span> / <span id="total-event-num">1</span> Incidents</span>
+                    <button class="btn btn-sm btn-link text-decoration-none" onclick="navigateEvent(1)"><i class="bi bi-chevron-right"></i></button>
+                </div>
+            </div>
+
+            <div class="row g-4">
+                <div class="col-lg-7">
+                    <div class="glass-panel mb-4">
+                        <div class="panel-header">Signal Telemetry Window <span id="detail-confidence-box" class="badge bg-info-subtle text-info ms-auto"></span></div>
+                        <div class="panel-body" id="detail-signal-items"></div>
+                    </div>
+                </div>
+                <div class="col-lg-5">
+                    <div class="glass-panel mb-4">
+                        <div class="panel-header">Metadata Summary</div>
+                        <div class="panel-body p-3 small">
+                            <div class="row g-2">
+                                <div class="col-6 text-muted">Detection Timestamp</div><div class="col-6 fw-bold text-end" id="detail-time-label"></div>
+                                <div class="col-6 text-muted">Engineering Component</div><div class="col-6 fw-bold text-end" id="detail-component-label"></div>
+                                <div class="col-6 text-muted">Targeted Cluster</div><div class="col-6 fw-bold text-end" id="detail-cluster-label"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="glass-panel" id="engineering-assessment-panel">
+                        <div class="panel-header">Engineering Assessment</div>
+                        <div class="panel-body" id="detail-feedback-section"></div>
+                    </div>
+                    <button class="btn btn-primary w-100 mt-4 rounded-3" onclick="navigateTo('rca')">Execute Root Cause Analysis</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-rca" class="page-view">
+            <div class="diag-grid">
+                <div class="glass-panel position-relative">
+                    <div class="rca-tabs">
+                        <div class="rca-tab active" id="tab-carparc" onclick="setRCATab('Carparc')">Carparc</div>
+                        <div class="rca-tab" id="tab-claims" onclick="setRCATab('Claims')">Claims</div>
+                    </div>
+                    <div class="panel-header">RCA Fleet Access <span class="badge bg-secondary ms-2" id="rca-vin-count">0</span></div>
+                    <div class="panel-body p-0" id="rca-vin-list"></div>
+                </div>
+                <div class="glass-panel">
+                    <div class="panel-header">Root Cause Correlation <span id="rca-active-vin-label" class="text-primary small ms-auto fw-bold"></span></div>
+                    <div class="panel-body" id="rca-content">
+                        <div id="rca-empty-state" class="text-center py-5 text-muted">
+                            <i class="bi bi-diagram-3 fs-1 d-block mb-3 opacity-25"></i>
+                            <p>Select a vehicle to correlate detected anomalies with breakdown risks.</p>
+                        </div>
+                        <div id="rca-details" style="display:none;">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <h6 class="assessment-label mb-0">Root Cause findings & Individual Risk</h6>
+                                <span class="badge border" id="rca-ota-richness">OTA Data: --</span>
+                            </div>
+                            <div class="small text-muted mb-4">Click on an anomaly instance to reveal the breakdown criticality flag for that finding.</div>
+                            
+                            <div id="rca-items-container"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-risk" class="page-view">
+            <div class="p-5 text-center bg-white rounded shadow-sm border mt-4">
+                <i class="bi bi-shield-exclamation display-1 text-warning mb-4"></i>
+                <h2>Carparc Population Risk Forecast</h2>
+                <p class="text-muted lead mx-auto" style="max-width: 600px;">Review fleet-wide breakdown risks and proactive maintenance opportunities across the population.</p>
+            </div>
+        </div>
+
+        <div id="page-assistant" class="page-view">
+            <div class="p-5 text-center bg-white rounded shadow-sm border mt-4">
+                <i class="bi bi-robot display-1 text-info mb-4"></i>
+                <h2>Engineering Assistant</h2>
+                <p class="text-muted lead mx-auto" style="max-width: 600px;">Query vehicle manuals, telemetry history, and fault code documentation using natural language.</p>
+            </div>
+        </div>
+
+        <div id="page-reporting" class="page-view">
+            <div class="p-5 text-center bg-white rounded shadow-sm border mt-4">
+                <i class="bi bi-file-earmark-bar-graph display-1 text-primary mb-4"></i>
+                <h2>Reporting Agent</h2>
+                <p class="text-muted lead mx-auto" style="max-width: 600px;">Automated technical report generation and executive summary creation for diagnostic investigations.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const engineerNames = ["John Smith", "Sarah Chen", "Elena Weber", "Marcus Rodriguez"];
+    const pageTitles = { 
+        'home': 'Nexus Dashboard', 
+        'anomaly': 'Anomaly Viewer', 
+        'rca': 'RCA Dashboard', 
+        'risk': 'Carparc Population Risk Forecast', 
+        'assistant': 'Engineering Assistant',
+        'reporting': 'Reporting Agent'
+    };
+    
+    let currentRCATab = 'Carparc';
+
+    // SAFE DOM UTILS
+    function safeSetText(id, text) {
+        const el = document.getElementById(id);
+        if (el) el.innerText = text;
+    }
+    function safeSetStyle(id, prop, val) {
+        const el = document.getElementById(id);
+        if (el && el.style) el.style[prop] = val;
+    }
+
+    const componentSpecs = {
+        "12V": { anomalies: ["12V SOC drop"], clusters: [{n:"Long Parking", c:"#6366f1"}, {n:"Short Driving", c:"#10b981"}, {n:"IOD", c:"#f59e0b"}, {n:"Unknown", c:"#94a3b8"}] },
+        "HV": { anomalies: ["HV Anomaly"], clusters: [{n:"HV 1", c:"#ec4899"}, {n:"HV 2", c:"#8b5cf6"}, {n:"HV 3", c:"#06b6d4"}, {n:"Unknown", c:"#94a3b8"}] }
+    };
+
+    const fleetData = [
+        { vin: "NX-A293-8821-V9", source: "Carparc", components: ["12V", "HV"] },
+        { vin: "NX-B441-2109-M1", source: "Claims", components: ["12V"], claimDate: "2026-06-15" },
+        { vin: "NX-C002-4521-X2", source: "Carparc", components: ["HV"] },
+        { vin: "NX-L911-3329-P0", source: "Claims", components: ["12V", "HV"], claimDate: "2026-05-20" },
+        { vin: "NX-Z451-9982-S3", source: "Carparc", components: ["12V"] }
+    ];
+
+    const rcaDatabase = {
+        "NX-A293-8821-V9": { 
+            otaRichness: "High", 
+            clusterFindings: { 
+                "Long Parking": { cause: "Parasitic IOD", evidence: "240mA static drain; trace to HUD node.", conf: 94, severity: "high", predictions: { m2: 12, m4: 45, m6: 82 } }, 
+                "HV 1": { cause: "Module Bias Shift", evidence: "Cell 4 baseline drift observed.", conf: 82, severity: "med", predictions: { m2: 2, m4: 8, m6: 15 } },
+                "Short Driving": { cause: "Frequent Deep Cycles", evidence: "Voltage drop exceeding 1.2V in <2hr cycles.", conf: 72, severity: "med", predictions: { m2: 4, m4: 12, m6: 28 } }
+            } 
+        },
+        "NX-B441-2109-M1": { 
+            otaRichness: "Medium", 
+            clusterFindings: { 
+                "Long Parking": { cause: "Battery Sulfation", evidence: "Internal resistance baseline shifted.", conf: 78, severity: "med", predictions: { m2: 15, m4: 30, m6: 55 } },
+                "Unknown": { cause: "Sensor Ghosting", evidence: "Inconsistent current readings at low V.", conf: 64, severity: "med", predictions: { m2: 1, m4: 5, m6: 12 } }
+            } 
+        },
+        "NX-C002-4521-X2": { 
+            otaRichness: "High", 
+            clusterFindings: { 
+                "HV 1": { cause: "Cooling Manifold Leakage", evidence: "Cell temperatures rising.", conf: 89, severity: "high", predictions: { m2: 8, m4: 24, m6: 42 } },
+                "HV 2": { cause: "Cell Overvoltage", evidence: "Bus voltage spikes during regen.", conf: 76, severity: "med", predictions: { m2: 3, m4: 10, m6: 22 } }
+            } 
+        },
+        "NX-Z451-9982-S3": { 
+            otaRichness: "Low", 
+            clusterFindings: {
+                "Short Driving": { cause: "Incomplete Charging Profiles", evidence: "SOC never reaching float state.", conf: 85, severity: "high", predictions: { m2: 20, m4: 55, m6: 88 } }
+            } 
+        }
+    };
+
+    let activeVin = null, currentEvents = [], currentEventIdx = 0, eventCache = {}, charts = [];
+
+    function navigateTo(p) {
+        document.querySelectorAll('.page-view').forEach(v => v.classList.remove('active'));
+        const t = document.getElementById('page-'+p);
+        if(t) t.classList.add('active');
+        document.querySelectorAll('#nav-links a').forEach(l => {
+            l.classList.remove('active');
+            if(l.dataset.target === p) l.classList.add('active');
+        });
+        safeSetText('page-title-display', pageTitles[p]);
+        if(p === 'rca') initRCAList();
+        if(p === 'anomaly') initVinList(fleetData);
+    }
+
+    function updateClusterDropdown() {
+        const comp = document.getElementById('filter-type').value;
+        const sel = document.getElementById('filter-cluster');
+        if (!sel) return;
+        sel.innerHTML = '<option value="">All Clusters</option>';
+        if(comp && componentSpecs[comp]) {
+            componentSpecs[comp].clusters.forEach(c => sel.innerHTML += `<option value="${c.n}">${c.n}</option>`);
+        }
+    }
+
+    function initVinList(data) {
+        const list = document.getElementById('vin-list');
+        if (!list) return;
+        safeSetText('vin-count', data.length);
+        list.innerHTML = '';
+        data.forEach(v => {
+            const div = document.createElement('div');
+            div.className = 'selectable-row';
+            if (activeVin && activeVin.vin === v.vin) div.classList.add('active');
+            div.innerHTML = `<div><div class="fw-bold small">${v.vin} <span class="badge-source ${v.source === 'Carparc' ? 'bg-info-subtle text-info' : 'bg-warning-subtle text-warning'}">${v.source}</span></div><div class="text-muted" style="font-size:0.65rem;">${v.components.join(' + ')} Telemetry</div></div><i class="bi bi-chevron-right text-muted"></i>`;
+            div.onclick = () => selectVin(v, div);
+            list.appendChild(div);
+        });
+        // If activeVin exists, trigger view
+        if (activeVin) {
+            safeSetText('active-vin-label', `${activeVin.vin} (${activeVin.source})`);
+            safeSetStyle('empty-state-p2', 'display', 'none');
+            const container = document.getElementById('investigation-container');
+            if (container) {
+                container.style.display = 'block'; 
+                container.innerHTML = '';
+                activeVin.components.forEach(c => renderComponentSection(container, c));
+            }
+        }
+    }
+
+    function selectVin(v, el) {
+        document.querySelectorAll('.selectable-row').forEach(r => r.classList.remove('active'));
+        el.classList.add('active');
+        activeVin = v;
+        safeSetText('active-vin-label', `${v.vin} (${v.source})`);
+        safeSetStyle('empty-state-p2', 'display', 'none');
+        const container = document.getElementById('investigation-container');
+        if (container) {
+            container.style.display = 'block'; 
+            container.innerHTML = '';
+            v.components.forEach(c => renderComponentSection(container, c));
+        }
+    }
+
+    function generateEvents(compName, vehicle) {
+        if (!vehicle) return [];
+        const vin = vehicle.vin;
+        if (!eventCache[vin]) eventCache[vin] = {};
+        if (eventCache[vin][compName]) return eventCache[vin][compName];
+
+        const spec = componentSpecs[compName], evs = [], base = vehicle.source === "Claims" ? new Date(vehicle.claimDate) : new Date("2026-04-01");
+        for(let i=0; i<5; i++) {
+            const cl = spec.clusters[Math.floor(Math.random()*spec.clusters.length)];
+            const ed = new Date(base); ed.setDate(base.getDate() - Math.floor(Math.random()*90));
+            evs.push({
+                id: Math.random().toString(36).substr(2, 9),
+                type: spec.anomalies[0], cluster: cl.n, color: cl.c, pos: 10 + (Math.random()*80),
+                time: ed.toLocaleDateString() + " 10:22 AM", confidence: 85 + Math.floor(Math.random()*10), feedback: null
+            });
+        }
+        eventCache[vin][compName] = evs;
+        return evs;
+    }
+
+    function renderComponentSection(container, comp) {
+        const section = document.createElement('div');
+        section.className = 'component-section';
+        const evs = generateEvents(comp, activeVin);
+        const tid = `tl-${comp}-${Math.random().toString(36).substr(2, 5)}`;
+        let labels = activeVin.source === "Carparc" ? '<span>Jan 2026</span><span>Feb 2026</span><span>Mar 2026</span><span>Apr 2026</span>' 
+                     : `<span>T-90d</span><span>T-60d</span><span>T-30d</span><span class="text-danger fw-bold">CLAIM DATE</span>`;
+
+        const spec = componentSpecs[comp];
+        let legendHtml = '<div class="timeline-legend">';
+        spec.clusters.forEach(c => legendHtml += `<div class="legend-item"><div class="legend-dot" style="background-color: ${c.c}"></div><span>${c.n}</span></div>`);
+        legendHtml += '</div>';
+
+        section.innerHTML = `
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="fw-bold mb-0 text-dark"><i class="bi bi-layers me-2"></i>${comp} Diagnostics</h6>
+                <span class="small text-muted" style="font-size:0.65rem;">Ref: ${activeVin.source}</span>
+            </div>
+            <div class="timeline-track">
+                <div class="timeline-line-container"><div id="${tid}" style="position:relative; height:100%;"></div></div>
+                <div class="timeline-labels">${labels}</div>
+            </div>
+            ${legendHtml}
+            <div class="table-responsive">
+                <table class="table matrix-table">
+                    <thead><tr id="hd-${tid}"></tr></thead>
+                    <tbody id="bd-${tid}"></tbody>
+                </table>
+            </div>`;
+        container.appendChild(section);
+
+        const tl = document.getElementById(tid);
+        if (tl) {
+            evs.forEach(e => {
+                const d = document.createElement('div'); d.className = 'timeline-event'; d.style.left = e.pos+'%'; d.style.backgroundColor = e.color;
+                d.onclick = () => openDetail([e], 0, comp); tl.appendChild(d);
+            });
+        }
+        
+        const hd = document.getElementById(`hd-${tid}`), bd = document.getElementById(`bd-${tid}`);
+        if (hd && bd) {
+            hd.innerHTML = '<th class="text-start">Anomaly Type</th>'; spec.clusters.forEach(c => hd.innerHTML += `<th>${c.n}</th>`);
+            spec.anomalies.forEach(anom => {
+                const tr = document.createElement('tr'); tr.innerHTML = `<td class="text-start fw-bold">${anom}</td>`;
+                spec.clusters.forEach(cl => {
+                    const grp = evs.filter(e => e.type === anom && e.cluster === cl.n);
+                    const count = grp.length;
+                    let cClass = count > 2 ? 'cell-high' : (count > 0 ? 'cell-low' : '');
+                    tr.innerHTML += `<td class="${cClass}" style="cursor:${count > 0 ? 'pointer' : 'default'}" ${count > 0 ? `onclick='openDetail(${JSON.stringify(grp)}, 0, "${comp}")'` : ''}>${count || '-'}</td>`;
+                });
+                bd.appendChild(tr);
+            });
+        }
+    }
+
+    function openDetail(list, idx, comp) {
+        currentEvents = list; currentEventIdx = idx;
+        navigateTo('anomaly-detail');
+        updateDetail(comp);
+    }
+
+    function updateDetail(comp) {
+        const e = currentEvents[currentEventIdx];
+        safeSetText('detail-anomaly-name', e.type);
+        safeSetText('detail-vin-context', `VIN: ${activeVin.vin} | ${activeVin.source}`);
+        safeSetText('detail-component-label', comp);
+        safeSetText('detail-cluster-label', e.cluster);
+        safeSetText('detail-time-label', e.time);
+        safeSetText('detail-confidence-box', `${e.confidence}% AI Confidence`);
+        const pg = document.getElementById('event-pagination');
+        if (pg) {
+            if(currentEvents.length > 1) {
+                pg.style.display = 'flex';
+                safeSetText('current-event-num', currentEventIdx + 1);
+                safeSetText('total-event-num', currentEvents.length);
+            } else pg.style.display = 'none';
+        }
+        renderSignals(comp);
+        renderFeedback(e, comp);
+    }
+
+    function renderSignals(comp) {
+        const container = document.getElementById('detail-signal-items'); 
+        if (!container) return;
+        container.innerHTML = '';
+        charts.forEach(c => c.destroy()); charts = [];
+        const sigs = comp === "12V" ? [{n:"12V_SOC", u:"%"}, {n:"Bus_Current", u:"mA"}] : [{n:"HV_Voltage", u:"V"}, {n:"Isol_Resist", u:"kOhm"}];
+        sigs.forEach((s, idx) => {
+            const cid = `ch-${idx}`;
+            container.innerHTML += `<div class="mb-4"><div class="d-flex justify-content-between small fw-bold mb-1"><span>${s.n}</span><span class="text-primary">${s.u}</span></div><div class="signal-chart-container"><canvas id="${cid}"></canvas></div></div>`;
+            setTimeout(() => {
+                const cEl = document.getElementById(cid);
+                if (cEl) {
+                    const ctx = cEl.getContext('2d');
+                    charts.push(new Chart(ctx, {
+                        type: 'line', data: { labels: [-60,-45,-30,-15,0,15,30,45,60], datasets: [{ data: Array.from({length:9}, () => 30+Math.random()*40), borderColor: '#3b82f6', tension: 0.3, fill: true, backgroundColor: 'rgba(59,130,246,0.05)' }] },
+                        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false } }, y: { grid: { color: '#f1f5f9' } } } }
+                    }));
+                }
+            }, 10);
+        });
+    }
+
+    function toggleCorrectClusterSelect() {
+        const isClusterWrong = document.querySelector('input[name="cluster-gate"]:checked')?.value === 'NO';
+        safeSetStyle('correct-cluster-row', 'display', isClusterWrong ? 'block' : 'none');
+    }
+
+    function renderFeedback(ev, comp) {
+        const container = document.getElementById('detail-feedback-section');
+        if (!container) return;
+        if(ev.feedback) {
+            container.innerHTML = `
+                <div class="feedback-display shadow-sm">
+                    <div class="d-flex gap-2 mb-2">
+                        <div class="badge ${ev.feedback.anomalyCorrect === 'YES' ? 'bg-success' : 'bg-danger'}">Anomaly: ${ev.feedback.anomalyCorrect}</div>
+                        <div class="badge ${ev.feedback.clusterCorrect === 'YES' ? 'bg-success' : 'bg-danger'}">Cluster: ${ev.feedback.clusterCorrect}</div>
+                    </div>
+                    ${ev.feedback.clusterCorrect === 'NO' ? `<div class="small fw-bold mb-2 text-primary">Corrected Cluster: ${ev.feedback.correctedCluster}</div>` : ''}
+                    <div class="assessment-label">Engineer Summary</div>
+                    <p class="small mb-2">${ev.feedback.comment}</p>
+                    <div class="text-end small text-muted">Review by <strong>${ev.feedback.author}</strong></div>
+                    <button class="btn btn-link btn-sm p-0 mt-2 text-decoration-none" onclick="clearFeedback()"><i class="bi bi-pencil-square me-1"></i>Edit Assessment</button>
+                </div>`;
+        } else {
+            const clusters = componentSpecs[comp].clusters;
+            container.innerHTML = `
+                <div class="mb-3"><label class="assessment-label">Reviewing Engineer</label><select id="fb-author" class="form-select form-select-sm">${engineerNames.map(n => `<option>${n}</option>`).join('')}</select></div>
+                
+                <div class="mb-3">
+                    <label class="assessment-label">1. Is that Anomaly an Issue ?</label>
+                    <div class="d-flex gap-2">
+                        <input type="radio" class="btn-check" name="anomaly-gate" id="a-y" value="YES" checked><label class="btn btn-outline-success btn-sm flex-grow-1 fw-bold" for="a-y">YES</label>
+                        <input type="radio" class="btn-check" name="anomaly-gate" id="a-n" value="NO"><label class="btn btn-outline-danger btn-sm flex-grow-1 fw-bold" for="a-n">NO</label>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="assessment-label">2. Is Assigned Cluster Correct? (${ev.cluster})</label>
+                    <div class="d-flex gap-2">
+                        <input type="radio" class="btn-check" name="cluster-gate" id="c-y" value="YES" checked onchange="toggleCorrectClusterSelect()"><label class="btn btn-outline-success btn-sm flex-grow-1 fw-bold" for="c-y">YES</label>
+                        <input type="radio" class="btn-check" name="cluster-gate" id="c-n" value="NO" onchange="toggleCorrectClusterSelect()"><label class="btn btn-outline-danger btn-sm flex-grow-1 fw-bold" for="c-n">NO</label>
+                    </div>
+                </div>
+
+                <div id="correct-cluster-row" class="mb-3" style="display:none;">
+                    <label class="assessment-label text-primary">Choose Correct Cluster</label>
+                    <select id="fb-correct-cluster" class="form-select form-select-sm border-primary">
+                        ${clusters.map(c => `<option value="${c.n}" ${c.n === ev.cluster ? 'disabled' : ''}>${c.n}</option>`).join('')}
+                    </select>
+                </div>
+
+                <div class="mb-3"><label class="assessment-label">Engineering Notes</label><textarea id="fb-comment" class="form-control form-control-sm" rows="2" placeholder="Describe findings..."></textarea></div>
+                <button class="btn btn-primary btn-sm w-100 fw-bold rounded-pill" onclick="saveFeedback()">Submit Verification</button>`;
+        }
+    }
+
+    function saveFeedback() {
+        const anomalyCorrect = document.querySelector('input[name="anomaly-gate"]:checked')?.value;
+        const clusterCorrect = document.querySelector('input[name="cluster-gate"]:checked')?.value;
+        const correctedCluster = document.getElementById('fb-correct-cluster')?.value;
+        const author = document.getElementById('fb-author')?.value;
+        const comment = document.getElementById('fb-comment')?.value.trim();
+        const currentComp = document.getElementById('detail-component-label')?.innerText;
+
+        if(!anomalyCorrect || !clusterCorrect || !comment) {
+            console.warn("Incomplete assessment");
+            return;
+        }
+
+        currentEvents[currentEventIdx].feedback = { 
+            anomalyCorrect, 
+            clusterCorrect, 
+            correctedCluster: clusterCorrect === 'NO' ? correctedCluster : null,
+            author, 
+            comment 
+        };
+        updateDetail(currentComp);
+    }
+
+    function clearFeedback() {
+        const currentComp = document.getElementById('detail-component-label')?.innerText;
+        currentEvents[currentEventIdx].feedback = null;
+        updateDetail(currentComp);
+    }
+
+    function navigateEvent(d) {
+        const next = currentEventIdx + d;
+        if(next >= 0 && next < currentEvents.length) {
+            currentEventIdx = next;
+            const currentComp = document.getElementById('detail-component-label')?.innerText;
+            updateDetail(currentComp);
+        }
+    }
+
+    function setRCATab(tab) {
+        currentRCATab = tab;
+        document.querySelectorAll('.rca-tab').forEach(t => t.classList.remove('active'));
+        document.getElementById(`tab-${tab.toLowerCase()}`).classList.add('active');
+        initRCAList();
+    }
+
+    function initRCAList() {
+        const list = document.getElementById('rca-vin-list');
+        if (!list) return;
+        
+        const filteredData = currentRCATab === 'Carparc' 
+            ? fleetData.filter(v => v.source === 'Carparc') 
+            : []; 
+        
+        safeSetText('rca-vin-count', filteredData.length);
+        list.innerHTML = '';
+        
+        if (filteredData.length === 0) {
+            list.innerHTML = `<div class="text-center py-4 text-muted small">No vehicles available in ${currentRCATab} view.</div>`;
+            return;
+        }
+
+        filteredData.forEach(v => {
+            const div = document.createElement('div');
+            div.className = 'selectable-row';
+            if (activeVin && activeVin.vin === v.vin) div.classList.add('active');
+            div.innerHTML = `<div><div class="fw-bold small">${v.vin} <span class="badge-source ${v.source === 'Carparc' ? 'bg-info-subtle text-info' : 'bg-warning-subtle text-warning'}">${v.source}</span></div><div class="text-muted" style="font-size:0.65rem;">Analyze breakdown likelihood</div></div><i class="bi bi-chevron-right text-muted"></i>`;
+            div.onclick = () => selectRCAVin(v, div);
+            list.appendChild(div);
+        });
+
+        // Trigger view if activeVin matches current tab criteria
+        if (activeVin && activeVin.source === currentRCATab) {
+            const el = Array.from(list.children).find(child => child.innerText.includes(activeVin.vin));
+            if (el) selectRCAVin(activeVin, el);
+        }
+    }
+
+    function toggleRCADrawer(id) {
+        const drawer = document.getElementById(`drawer-${id}`);
+        const item = document.getElementById(`item-${id}`);
+        const allDrawers = document.querySelectorAll('.rca-prediction-drawer');
+        const allItems = document.querySelectorAll('.rca-item');
+        
+        const isVisible = drawer.style.display === 'block';
+        
+        allDrawers.forEach(d => d.style.display = 'none');
+        allItems.forEach(i => i.classList.remove('expanded'));
+        
+        if (!isVisible) {
+            drawer.style.display = 'block';
+            item.classList.add('expanded');
+        }
+    }
+
+    function selectRCAVin(v, el) {
+        document.querySelectorAll('.selectable-row').forEach(r => r.classList.remove('active'));
+        el.classList.add('active');
+        activeVin = v;
+        safeSetText('rca-active-vin-label', v.vin);
+        safeSetStyle('rca-empty-state', 'display', 'none');
+        safeSetStyle('rca-details', 'display', 'block');
+        
+        const data = rcaDatabase[v.vin] || { clusterFindings: {}, otaRichness: "Low" };
+        
+        const richnessEl = document.getElementById('rca-ota-richness');
+        if (richnessEl) {
+            richnessEl.innerText = `OTA Data Fidelity: ${data.otaRichness}`;
+            richnessEl.className = 'badge border ' + (data.otaRichness === 'High' ? 'bg-success-subtle text-success border-success-subtle' : (data.otaRichness === 'Medium' ? 'bg-warning-subtle text-warning border-warning-subtle' : 'bg-secondary-subtle text-muted border-secondary-subtle'));
+        }
+
+        const cont = document.getElementById('rca-items-container');
+        if (!cont) return;
+        cont.innerHTML = '';
+
+        // GROUP BY COMPONENT
+        v.components.forEach(comp => {
+            const displayEvents = generateEvents(comp, v);
+
+            if (displayEvents.length > 0) {
+                cont.innerHTML += `<div class="rca-component-header">${comp === '12V' ? '12V Battery' : 'HV System'} Findings (${displayEvents.length} detected)</div>`;
+                
+                displayEvents.forEach((ev, fidx) => {
+                    const fid = `${comp}-${ev.id}`;
+                    const finding = data.clusterFindings[ev.cluster] || { 
+                        cause: "Pending Analysis", 
+                        evidence: `Instance recorded at ${ev.time}. Anomaly pattern: ${ev.cluster}.`, 
+                        conf: 0, 
+                        severity: "none", 
+                        predictions: { m2: 2, m4: 10, m6: 25 } 
+                    };
+                    
+                    // Determine which single flag to show based on highest significance
+                    let flagText = "Between 4 to 6 Months";
+                    let flagClass = "p-stable";
+                    let flagIcon = "bi-info-circle";
+                    
+                    const p = finding.predictions;
+                    if (p.m2 >= 10) {
+                        flagText = "Within 2 Months";
+                        flagClass = "p-urgent";
+                        flagIcon = "bi-exclamation-octagon-fill text-danger";
+                    } else if (p.m4 >= 25) {
+                        flagText = "Between 2 to 4 Months";
+                        flagClass = "p-medium";
+                        flagIcon = "bi-exclamation-triangle-fill text-warning";
+                    } else {
+                        flagIcon = "bi-calendar-event text-primary";
+                    }
+                    
+                    cont.innerHTML += `
+                        <div class="rca-item ${finding.severity === 'high' ? 'high-confidence' : (finding.severity === 'med' ? 'med-confidence' : 'no-finding')}" id="item-${fid}" onclick="toggleRCADrawer('${fid}')">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <span class="fw-bold small text-primary d-block">Behavior: ${ev.cluster}</span>
+                                    <span class="small fw-bold">Root Cause: ${finding.cause}</span>
+                                </div>
+                                <div class="text-end">
+                                    <span class="badge bg-white text-dark border d-block mb-1">${finding.conf > 0 ? finding.conf + '% Conf' : 'ID Pending'}</span>
+                                    <span class="text-muted" style="font-size:0.6rem;">${ev.time.split(' ')[0]}</span>
+                                </div>
+                            </div>
+                            <div class="mt-2 small text-muted opacity-75">${finding.evidence}</div>
+                        </div>
+                        <div class="rca-prediction-drawer" id="drawer-${fid}">
+                            <h6 class="assessment-label mb-3 text-primary"><i class="bi bi-flag-fill me-2"></i>Breakdown Criticality Flag</h6>
+                            <div class="prediction-flag ${flagClass}">
+                                <i class="bi ${flagIcon}"></i>
+                                <div>
+                                    <div class="fw-bold small">${flagText}</div>
+                                    <div class="text-muted" style="font-size:0.65rem;">Predicted failure timeframe due to ${finding.cause}</div>
+                                </div>
+                            </div>
+                        </div>`;
+                });
+            } else {
+                cont.innerHTML += `
+                    <div class="rca-component-header">${comp === '12V' ? '12V Battery' : 'HV System'} Findings</div>
+                    <div class="rca-item no-finding">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="small text-muted"><i class="bi bi-info-circle me-2"></i>No anomalies detected for this component.</span>
+                            <span class="badge border">Clean</span>
+                        </div>
+                    </div>`;
+            }
+        });
+    }
+
+    function applyFilters() {
+        const vinVal = document.getElementById('filter-vin')?.value.toLowerCase();
+        const sourceVal = document.getElementById('filter-source')?.value;
+        const typeVal = document.getElementById('filter-type')?.value;
+        const clusterVal = document.getElementById('filter-cluster')?.value;
+
+        const filtered = fleetData.filter(v => {
+            const matchVin = !vinVal || v.vin.toLowerCase().includes(vinVal);
+            const matchSource = !sourceVal || v.source === sourceVal;
+            const matchType = !typeVal || v.components.includes(typeVal);
+            const matchCluster = !clusterVal || (typeVal && v.components.includes(typeVal));
+            return matchVin && matchSource && matchType && matchCluster;
+        });
+
+        initVinList(filtered);
+    }
+
+    function clearFilters() { 
+        const vin = document.getElementById('filter-vin');
+        const source = document.getElementById('filter-source');
+        const type = document.getElementById('filter-type');
+        const cluster = document.getElementById('filter-cluster');
+        if (vin) vin.value = ''; 
+        if (source) source.value = '';
+        if (type) type.value = '';
+        if (cluster) cluster.innerHTML = '<option value="">Select System First</option>';
+        applyFilters(); 
+    }
+    
+    window.onload = () => initVinList(fleetData);
+</script>
+</body>
+</html>
